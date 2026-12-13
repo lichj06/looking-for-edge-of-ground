@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>折星仪 · 离线动态习作</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#091523;color:#ece9db;font:15px system-ui,sans-serif}main{width:min(880px,96vw);padding:20px 0}header,footer{display:flex;align-items:center;gap:14px}header{justify-content:space-between;border-bottom:1px solid #506273}h1{font:normal 32px serif;letter-spacing:.22em;margin:10px 0}small,output{color:#dcc18e;font:12px monospace}canvas{display:block;width:100%;aspect-ratio:16/10;background:#0f2238}footer{padding:16px 0;border-top:1px solid #506273}input{flex:1;min-width:0;accent-color:#d7b679}button{color:#ece9db;background:#203752;border:1px solid #8a9dac;border-radius:4px;padding:6px 18px;cursor:pointer}p{color:#a6b7c4;line-height:1.6;margin-bottom:0}</style>
+<main><header><h1>折星仪</h1><small>MECHANICAL STUDY · 01</small></header><canvas id="plate" width="960" height="600" aria-label="纸星在转动的黄铜天球仪中央沿折痕展开与收拢"></canvas><footer><button id="play">暂停</button><input id="seek" aria-label="动画进度" type="range" min="0" max="16000" step="1" value="0"><output id="stamp">00.0 / 16 s</output></footer><p>一张纸星，三圈黄铜。拖动时间轴可以停在任意折面；再次播放会从那里继续。</p></main>
+<script>
+'use strict';
+const c=document.getElementById('plate'),g=c.getContext('2d'),bar=document.getElementById('seek'),btn=document.getElementById('play'),out=document.getElementById('stamp'),tau=2*Math.PI;
+let t=0,run=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=null;
+function setPlay(v){run=v;btn.textContent=v?'暂停':'播放';prev=null}
+btn.onclick=()=>setPlay(!run);bar.oninput=()=>{setPlay(false);t=+bar.value;paint()};
+function line(points,col,w=1,fill=false){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(fill){g.closePath();g.fillStyle=col;g.fill()}else{g.strokeStyle=col;g.lineWidth=w;g.stroke()}}
+function paint(){let a=t%16000/16000*tau,f=(1-Math.cos(a))/2;g.setTransform(1,0,0,1,0,0);let bg=g.createRadialGradient(480,270,20,480,275,530);bg.addColorStop(0,'#29445b');bg.addColorStop(1,'#0b192a');g.fillStyle=bg;g.fillRect(0,0,960,600);g.translate(480,284);
+for(let i=0;i<120;i++){let b=i*tau/120,r=i%10===0?218:i%5===0?222:227;line([[r*Math.cos(b),r*Math.sin(b)],[231*Math.cos(b),231*Math.sin(b)]],i%5?'#445767':'#a88c5d')}
+line([[-85,247],[-21,237],[-9,201],[9,201],[21,237],[85,247],[85,253],[-85,253]],'#a88a5b',1,true);
+let rings=[];for(let j=0;j<3;j++){let rad=166+12*j,tilt=.98+.3*Math.sin(a+j),spin=a*(j===1?-1:1)+j*1.11;let ringPoint=b=>{let x=rad*Math.cos(b),y=rad*Math.sin(b)*Math.cos(tilt);return [x*Math.cos(spin)-y*Math.sin(spin),x*Math.sin(spin)+y*Math.cos(spin)]};for(let h=0;h<2;h++){let p=Array.from({length:81},(_,k)=>ringPoint(h*Math.PI+k*Math.PI/80));rings.push({front:h===0,p})}}
+function brass(r){line(r.p,'#61503c',6);line(r.p,r.front?'#d4b37a':'#937e61',3)}
+rings.filter(r=>!r.front).forEach(brass);
+let star=[];function proj(b,r,z){let x=Math.cos(b)*r,y=Math.sin(b)*r,tilt=.40+.12*Math.cos(a);return [x,y*Math.cos(tilt)-z*Math.sin(tilt)]}
+for(let i=0;i<10;i++){let tip=i%2===0;star.push(proj(i*tau/10+.19*Math.sin(a)-Math.PI/2,tip?72+72*f:36+19*f,tip?37*(1-f):0))}
+let peak=proj(0,0,65-36*f);for(let i=0;i<10;i++){let p=[peak,star[i],star[(i+1)%10]];let l=(i%2?65:82)+8*Math.cos(i*tau/10+a);line(p,'hsl(204,29%,'+l+'%)',1,true);line([star[i],peak],i%2?'#afbdc2':'#f6ecd4',1.2)}
+rings.filter(r=>r.front).forEach(brass);g.fillStyle='#c8b58f';g.font='14px monospace';g.fillText('FIG. 01',-448,282);g.textAlign='right';g.fillText('FOLD  '+Math.round(f*100)+'%',448,282);g.textAlign='left';bar.value=t;out.textContent=(t/1000).toFixed(1).padStart(4,'0')+' / 16 s'}
+function tick(now){if(run){if(prev!==null)t=(t+now-prev)%16000;paint()}prev=now;requestAnimationFrame(tick)}setPlay(run);paint();requestAnimationFrame(tick);
+</script></html>
+
